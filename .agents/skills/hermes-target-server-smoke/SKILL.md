@@ -78,7 +78,7 @@ old default image; always pass `--image`. A merge does not publish an image.
 ```bash
 python3 scripts/functional-smoke.py --help
 # Set this to the exact candidate being accepted.
-IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.16.2'
+IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.17.0'
 HOST='richard@server-elrond'
 NAME='e2e-test'
 VOLUME='hermes-smoke-test-managed-data' # preserve the existing fixture and bank

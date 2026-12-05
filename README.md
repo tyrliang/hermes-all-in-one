@@ -8,10 +8,10 @@ No terminal setup. Deploy it, open `/admin`, paste an API key, connect a channel
 
 | | |
 |---|---|
-| **Package version** | `0.16.2` |
-| **Base image** | `nousresearch/hermes-agent:v0.23.1` |
-| **Fetched at build** | webui `v0.52.544` (`687d80333870c3797d6858738621fca13d1bf27a`) |
-| **Published image** | `ghcr.io/tyrliang/hermes-all-in-one:v0.16.2` / `:latest` |
+| **Package version** | `0.17.0` |
+| **Base image** | `nousresearch/hermes-agent:v0.23.6` |
+| **Fetched at build** | webui `v0.52.763` (`cfe30eef324572462f072053b7b9d5c4d6a0f3ef`) |
+| **Published image** | `ghcr.io/tyrliang/hermes-all-in-one:v0.17.0` / `:latest` |
 | **Volume mount** | `/opt/data` (required) |
 | **Public port** | `$PORT` (Railway-injected) or `8787` |
 
@@ -149,7 +149,7 @@ tokens, cron jobs, or production memory-bank settings.
 The target requires Python 3 and passwordless `sudo python3` / `sudo docker`.
 
 ```bash
-IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.16.2' # select the exact candidate
+IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.17.0' # select the exact candidate
 HOST='richard@server-elrond'
 NAME='e2e-test'
 VOLUME='hermes-smoke-test-managed-data' # retained fixture; independent of NAME
@@ -233,9 +233,8 @@ CI required checks are the exact job names **`vendor syntax`** and **`smoke`** (
 | Admin sessions | In-process dict, not persisted. Any control-plane restart logs every admin out. `control_plane/auth.py:19,62-64` |
 | `/health` status code | Always 200, by design, so Railway liveness never flaps. Degradation is in the body only. `control_plane/server.py:129-148` |
 | Red lines in Railway logs | s6, cont-init and Tailscale write informational output to **stderr**, so Railway tags it `severity: error`. Look for non-zero exits, crash loops, HTTP 5xx — not colored lines. |
-| `scripts/sync-upstreams.sh` | Resolves `webui-base` to `webui-sha`. Does not vendor. Hermes pin bumps are `check-upstream.yml`. |
+| `scripts/sync-upstreams.sh` | Resolves `webui-base` to `webui-sha`. Does not vendor. Use `scripts/bump-hermes.sh` for Hermes pin bumps. |
 | `.github/workflows/test.yml` | A `workflow_dispatch`-only `echo hello` stub. Not a test suite. |
-| `check-upstream` workflow | Needs `secrets.SYNC_PAT`; there is no `GITHUB_TOKEN` fallback, so the PR step fails silently-ish without it. `sync-upstreams` does fall back. |
 | `git tag --list 'v0.*'` | ~1340 tags, mostly dragged in by vendored subtrees (`v0.52.*` = webui, `v2026.*` = agent). Resolve this repo's releases with `git tag --merged HEAD`. |
 | tailscaled dependency | `control-plane` depends on the tailscaled **slot**, which holds open via `sleep infinity` when `TAILSCALE_AUTH_KEY` is unset. It does not wait for a live tailnet join. |
 
@@ -771,15 +770,15 @@ Defaults below are what the **image** provides (`Dockerfile:161-177`) or what th
 
 | `ARG` | Default | Purpose |
 |---|---|---|
-| `HERMES_IMAGE` | `nousresearch/hermes-agent:v0.23.1` | Base image pin; kept in sync with `hermes-base` in `VERSION` |
+| `HERMES_IMAGE` | `nousresearch/hermes-agent:v0.23.6` | Base image pin; kept in sync with `hermes-base` in `VERSION` |
 | `HERMES_WEBUI_VERSION` | `unknown` | Baked into the fetched WebUI's `_version.py` |
 | `MICRO_VERSION` | `2.0.15` | `micro` editor for interactive shells |
-| `LIGHTPANDA_VERSION` | `1.0.3` | Lightpanda release, SHA256-verified per arch |
+| `LIGHTPANDA_VERSION` | `1.0.7` | Lightpanda release, SHA256-verified per arch |
 
 ```bash
 docker build \
-  --build-arg HERMES_IMAGE=nousresearch/hermes-agent:v0.23.1 \
-  --build-arg HERMES_WEBUI_VERSION=v0.16.2 \
+  --build-arg HERMES_IMAGE=nousresearch/hermes-agent:v0.23.6 \
+  --build-arg HERMES_WEBUI_VERSION=v0.17.0 \
   -t hermes-all-in-one .
 ```
 
@@ -875,15 +874,15 @@ Two version concepts: this package's semver, and the upstream tags baked into th
 ## The `VERSION` file
 
 ```text
-0.16.2
-hermes-base=v0.23.1
-webui-base=v0.52.544
-webui-sha=687d80333870c3797d6858738621fca13d1bf27a
+0.17.0
+hermes-base=v0.23.6
+webui-base=v0.52.763
+webui-sha=cfe30eef324572462f072053b7b9d5c4d6a0f3ef
 ```
 
 | Line | Field | Meaning |
 |---|---|---|
-| 1 | package semver | GHCR tag + git tag: `v0.16.2` |
+| 1 | package semver | GHCR tag + git tag: `v0.17.0` |
 | 2 | `hermes-base` | Pinned `nousresearch/hermes-agent` tag in the Dockerfile |
 | 3 | `webui-base` | WebUI release tag. Human label. The image fetches `webui-sha`, not the tag. |
 | 4 | `webui-sha` | Commit archive URL: `https://github.com/nesquena/hermes-webui/archive/<sha>.tar.gz` |
@@ -894,7 +893,7 @@ Minor is reserved for upstream agent/webui base advances. Everything else is a p
 
 | Change | Bump | Example |
 |---|---|---|
-| New Hermes Agent or WebUI release | **y**+1, **z**→0 | `0.15.0` → `0.16.0` on Hermes `v0.23.1` |
+| New Hermes Agent or WebUI release | **y**+1, **z**→0 | `0.16.2` → `0.17.0` on Hermes `v0.23.6` |
 | Container-only fix or feature | **z**+1 | `0.10.0` → `0.10.1` |
 | Breaking packaging change (volume layout, env contract) | **x**+1, manual | Rare. Vault left in 0.15.0, before that tag existed, so it stayed a minor. |
 
@@ -903,9 +902,9 @@ The rule is whether `hermes-base` or `webui-base` moved. A container-only change
 ## Maintainer scripts
 
 ```bash
-./scripts/bump-hermes.sh v0.23.1   # new Hermes base → y+1, z=0; writes hermes-base + Dockerfile ARG
+./scripts/bump-hermes.sh v0.23.6   # new Hermes base → y+1, z=0; writes hermes-base + Dockerfile ARG
 ./scripts/bump-patch.sh              # package z+1 only; preserves webui pins
-./scripts/set-version.sh 1.0.1 [v0.23.1]   # explicit set; pins the Dockerfile only if a hermes tag is given
+./scripts/set-version.sh 1.0.1 [v0.23.6]   # explicit set; pins the Dockerfile only if a hermes tag is given
 ./scripts/read-version.sh            # emit semver / pins as GITHUB_OUTPUT key=value pairs
 ./scripts/latest-hermes-tag.sh       # current hermes-agent release tag, validated against Docker Hub; exits non-zero rather than guess
 ./scripts/sync-upstreams.sh          # resolve webui-base to webui-sha; does not vendor
@@ -937,25 +936,27 @@ or rewrite metadata. Container smoke and Lightpanda CDP verification also pass.
 
 Tagging is **manual**. No workflow auto-tags on a `VERSION` change, and pushing to `main` publishes nothing.
 
-**Upstream bump** (or merge the daily `check-upstream` PR):
+**Upstream bump** (manual, following the release skill):
 
 ```bash
-./scripts/bump-hermes.sh v0.23.1
-./scripts/sync-upstreams.sh          # optional: resolve the WebUI tag to its commit pin
+./scripts/bump-hermes.sh v0.23.6
+. scripts/version-lib.sh && read_version_file .
+pin_webui_base v0.52.763
+./scripts/sync-upstreams.sh
 ./scripts/smoke.sh
-git add VERSION Dockerfile && git commit -m "chore(release): 0.16.0 on hermes v0.23.1"
+git add VERSION Dockerfile && git commit -m "chore(release): 0.17.0 on hermes v0.23.6"
 # open a PR, land it once `vendor syntax` + `smoke` are green, then:
-git tag v0.16.0 && git push origin v0.16.0     # triggers release.yml
+git tag v0.17.0 && git push origin v0.17.0     # triggers release.yml
 ```
 
 **Layer patch** (same Hermes/WebUI bases — container-only fixes and features):
 
 ```bash
-./scripts/bump-patch.sh              # e.g. 0.16.1 → 0.16.2
+./scripts/bump-patch.sh              # e.g. 0.17.0 → 0.17.1
 ./scripts/smoke.sh
 git commit -am "fix: …"
 # land via PR, then:
-git tag v0.16.2 && git push origin v0.16.2
+git tag v0.17.1 && git push origin v0.17.1
 ```
 
 Only a matching `v*.*.*` git tag publishes an image.
@@ -966,11 +967,11 @@ Only a matching `v*.*.*` git tag publishes an image.
 |---|---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | PRs, push to `main` | Job **`vendor syntax`** (`compileall` of `control_plane`, `dash -n` on cont-init and s6 scripts), then job **`smoke`** | These two job names are the required checks in branch protection |
 | [`release.yml`](.github/workflows/release.yml) | Tag push `v*.*.*` | `preflight` (tag must equal `VERSION` line 1) → `build (linux/amd64)` + `build (linux/arm64)` → `merge manifest` → GHCR `:vX.Y.Z` and `:latest` → GitHub Release | No smoke: branch protection already ran it on the merge commit |
-| [`check-upstream.yml`](.github/workflows/check-upstream.yml) | Daily 03:00 UTC, or manual | Opens a `chore/bump-hermes-<tag>` PR when Docker Hub has a newer Hermes tag than `hermes-base` | Requires `secrets.SYNC_PAT`; no `GITHUB_TOKEN` fallback |
 | [`test.yml`](.github/workflows/test.yml) | Manual only | `echo hello` stub | Placeholder, not a test suite |
-| [`sync-upstreams.yml`](.github/workflows/sync-upstreams.yml) | Daily 04:00 UTC, or manual | Opens a PR that advances `webui-base` and `webui-sha` when a newer stable WebUI tag exists. Does not vendor. | `SYNC_PAT` preferred; falls back to `GITHUB_TOKEN` |
 
-Release notes should name both versions, e.g. **hermes-all-in-one v0.16.0** on **Hermes Agent v0.23.1**.
+Upstream checks and pin changes are manual. CI validates each PR; only a maintainer-approved tag publishes an image.
+
+Release notes should name both versions, e.g. **hermes-all-in-one v0.17.0** on **Hermes Agent v0.23.6**.
 
 **Upstream bytes.** The agent is the Docker base image. WebUI is fetched by `webui-sha` at build time. There is no `vendor/` tree. Hermes Vault is not installed.
 

@@ -4,7 +4,7 @@
 # Build:  docker build --build-arg HERMES_IMAGE=nousresearch/hermes-agent:latest .
 # Pin:    HERMES_IMAGE=nousresearch/hermes-agent:<tag>
 
-ARG HERMES_IMAGE=nousresearch/hermes-agent:v0.23.1
+ARG HERMES_IMAGE=nousresearch/hermes-agent:v0.23.6
 FROM ${HERMES_IMAGE}
 ENV HOME=/opt/data
 
@@ -96,12 +96,12 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | d
 # Debian. Served via browser.cdp_url=http://127.0.0.1:9222 (agent-browser
 # --cdp attach; the --engine lightpanda spawn path is broken upstream —
 # "Multiple targets").
-ARG LIGHTPANDA_VERSION=1.0.3
+ARG LIGHTPANDA_VERSION=1.0.7
 # SHA256 digests published on the GitHub release assets (per-arch).
 RUN ARCH="$(dpkg --print-architecture)" \
     && case "$ARCH" in \
-         amd64) LP_ARCH="x86_64-linux"; LP_SHA256="53eb34da09159dcf8f04865dbfe3e63e9a652062684495aa7ced5ddd7c82e8b0" ;; \
-         arm64) LP_ARCH="aarch64-linux"; LP_SHA256="20a5348bf3b6f71e41088223b188552ab550c1b9c9a9cbd8f099e6f7f3d78549" ;; \
+         amd64) LP_ARCH="x86_64-linux"; LP_SHA256="955491863b0eec8c92a2093697205d331a8944174965ba3f772c67492e3a4d16" ;; \
+         arm64) LP_ARCH="aarch64-linux"; LP_SHA256="ab128c4ee3e4892781be117f0c1efe7ba00b71922fd12e507568ab4f48610511" ;; \
          *) echo "unsupported architecture for lightpanda: $ARCH" >&2; exit 1 ;; \
        esac \
     && curl -fsSL -o /usr/local/bin/lightpanda \
@@ -116,7 +116,7 @@ RUN ARCH="$(dpkg --print-architecture)" \
 # web deps — on v0.23.0 it is a retired-API shim.)
 # uvicorn[standard] (not plain uvicorn) is required — it pulls in `websockets`,
 # which the dashboard's /api/pty and /api/ws WebSocket endpoints depend on.
-# Keep the dashboard stack aligned with Hermes v0.23.1's web extra instead of
+# Keep the dashboard stack aligned with Hermes v0.23.6's web extra instead of
 # downgrading its venv. Starlette includes the CVE-2026-48710 (BadHost) fix.
 # chown the venv to hermes so the non-root user can run lazy installs at runtime.
 # Hermes Vault is not installed. Credentials are plaintext env / /admin.
