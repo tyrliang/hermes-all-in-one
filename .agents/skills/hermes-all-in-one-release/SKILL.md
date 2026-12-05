@@ -23,10 +23,10 @@ Invoke by path: read this `SKILL.md` when releasing.
 Root `VERSION`:
 
 ```text
-0.16.2
-hermes-base=v0.23.1
-webui-base=v0.52.544
-webui-sha=687d80333870c3797d6858738621fca13d1bf27a
+0.17.0
+hermes-base=v0.23.6
+webui-base=v0.52.763
+webui-sha=cfe30eef324572462f072053b7b9d5c4d6a0f3ef
 ```
 
 | Field | Meaning |
@@ -59,7 +59,6 @@ Agent bytes are the base image. WebUI bytes are
 | `./scripts/set-version.sh X.Y.Z [hermes-tag]` | explicit package (+ optional hermes pin/Dockerfile) |
 | `pin_webui_base` / `pin_webui_sha` in `scripts/version-lib.sh` | one pin line each |
 | `./scripts/sync-upstreams.sh` | resolves `webui-base` to `webui-sha`. Does not vendor |
-| `.github/workflows/sync-upstreams.yml` | opens a PR that advances those two WebUI pins |
 
 `write_version_file()` preserves `webui-base` and `webui-sha`. It does not write `agent-base` or `vault-base`. Those helpers are gone.
 
@@ -159,7 +158,7 @@ cat VERSION
 
 ./scripts/bump-hermes.sh v0.23.0        # hermes minor + Dockerfile HERMES_IMAGE
 ./scripts/bump-patch.sh                 # z+1 only; preserves webui pins
-./scripts/set-version.sh 0.16.2 [tag]
+./scripts/set-version.sh 0.17.0 [tag]
 
 . scripts/version-lib.sh && read_version_file .
 pin_webui_base "v0.52.200"
@@ -204,8 +203,8 @@ Compare the printed tag with `VERSION` line `hermes-base`. Same → nothing to d
 4. exits **1** with the reason on stderr when no tag can be validated, instead of printing
    a stale CalVer tag.
 
-`check-upstream.yml` uses the same ranking when it decides "needs bump". A numeric
-`sort -V`/tuple compare there would report "Up to date" forever after the scheme change.
+Compare tags scheme-aware in manual upgrade checks: a numeric `sort -V` or tuple
+compare alone would report "Up to date" forever after the scheme change.
 
 ### 2. Validate the image tag exists before pinning
 
@@ -326,7 +325,7 @@ revert as a new version.
 
 ### 2. Branch + pins
 - [ ] Branch: chore/bump-hermes-<tag> or chore/release-vX.Y.Z
-- [ ] If check-upstream PR exists: checkout it
+- [ ] If an appropriate upgrade PR exists: adopt it
 - [ ] bump-hermes / bump-patch / set-version + pin_webui_base + sync-upstreams.sh as needed
 - [ ] Dockerfile HERMES_IMAGE matches hermes-base when hermes moved
 - [ ] webui-sha is the commit of webui-base. Dockerfile reads it from VERSION
@@ -464,8 +463,8 @@ Body structure (see published v0.11.0 / v0.12.0):
 
 | What | How |
 |------|-----|
-| New Hermes on Docker Hub | `check-upstream.yml` → pin-only PR, comparing tags scheme-aware (semver outranks retired CalVer). Do not vendor. Rewrite the PR body. |
-| Newer stable WebUI tag | `sync-upstreams.yml` writes `webui-base` + `webui-sha`. Does not vendor. |
+| New Hermes on Docker Hub | Manual `latest-hermes-tag.sh` then `bump-hermes.sh`; semver outranks retired CalVer. |
+| Newer stable WebUI tag | Manual `pin_webui_base` then `sync-upstreams.sh` writes `webui-sha`. |
 | PR validation | `ci.yml`: **vendor syntax** + **smoke** |
 | Publish image + stub Release | Tag `vX.Y.Z` → `release.yml` |
 | Curated notes | **Manual** `gh release edit` |
@@ -487,7 +486,6 @@ Bot PRs may stall (`action_required`). Prefer human-user push.
 | `latest-hermes-tag.sh` exits 1 | Neither GitHub `releases/latest` nor the Docker Hub scan produced a validated tag (rate limit, outage, or a release with no image). Read the stderr reasons; pin an explicitly verified tag or re-run. Do not fall back to the old CalVer filter. |
 | Build fails: "OpenRouter/Codex model list is empty" | Upstream renamed or retyped the catalog table (v0.23.0 changed `List[str]` → `list[str]` in `codex_models.py`). Fix `scripts/patch-vendor-models.py` to accept both shapes; never edit the generated WebUI file. |
 | Build fails: `uv: not found` | v0.23.0 dropped uv from PATH — it is an internal PM package now. Resolve it with `pm.uv_launcher("uv")` (after `pm.ensure("uv", explicit=True)`); do not re-add a `COPY --from=ghcr.io/astral-sh/uv` or pip install. |
-| `check-upstream` says "Up to date" after a scheme change | The compare must rank semver above retired CalVer tags; a numeric tuple/`sort -V` compare ranks `v2026.9.24` above `v0.23.0`. |
 | Skill not found | Open `.agents/skills/hermes-all-in-one-release/SKILL.md` in-repo (not global) |
 
 ## More detail
