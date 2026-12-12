@@ -23,10 +23,10 @@ Invoke by path: read this `SKILL.md` when releasing.
 Root `VERSION`:
 
 ```text
-0.17.0
-hermes-base=v0.23.6
-webui-base=v0.52.763
-webui-sha=cfe30eef324572462f072053b7b9d5c4d6a0f3ef
+0.18.0
+hermes-base=v1.0.2
+webui-base=v0.52.796
+webui-sha=931f7013e1b973f096e02c8a8b14cfb25abdb0c7
 ```
 
 | Field | Meaning |
@@ -158,7 +158,7 @@ cat VERSION
 
 ./scripts/bump-hermes.sh v0.23.0        # hermes minor + Dockerfile HERMES_IMAGE
 ./scripts/bump-patch.sh                 # z+1 only; preserves webui pins
-./scripts/set-version.sh 0.17.0 [tag]
+./scripts/set-version.sh 0.18.0 [tag]
 
 . scripts/version-lib.sh && read_version_file .
 pin_webui_base "v0.52.200"

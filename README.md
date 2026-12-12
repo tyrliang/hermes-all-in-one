@@ -8,10 +8,10 @@ No terminal setup. Deploy it, open `/admin`, paste an API key, connect a channel
 
 | | |
 |---|---|
-| **Package version** | `0.17.0` |
-| **Base image** | `nousresearch/hermes-agent:v0.23.6` |
-| **Fetched at build** | webui `v0.52.763` (`cfe30eef324572462f072053b7b9d5c4d6a0f3ef`) |
-| **Published image** | `ghcr.io/tyrliang/hermes-all-in-one:v0.17.0` / `:latest` |
+| **Package version** | `0.18.0` |
+| **Base image** | `nousresearch/hermes-agent:v1.0.2` |
+| **Fetched at build** | webui `v0.52.796` (`931f7013e1b973f096e02c8a8b14cfb25abdb0c7`) |
+| **Published image** | `ghcr.io/tyrliang/hermes-all-in-one:v0.18.0` / `:latest` |
 | **Volume mount** | `/opt/data` (required) |
 | **Public port** | `$PORT` (Railway-injected) or `8787` |
 
@@ -149,7 +149,7 @@ tokens, cron jobs, or production memory-bank settings.
 The target requires Python 3 and passwordless `sudo python3` / `sudo docker`.
 
 ```bash
-IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.17.0' # select the exact candidate
+IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.18.0' # select the exact candidate
 HOST='richard@server-elrond'
 NAME='e2e-test'
 VOLUME='hermes-smoke-test-managed-data' # retained fixture; independent of NAME
@@ -770,15 +770,15 @@ Defaults below are what the **image** provides (`Dockerfile:161-177`) or what th
 
 | `ARG` | Default | Purpose |
 |---|---|---|
-| `HERMES_IMAGE` | `nousresearch/hermes-agent:v0.23.6` | Base image pin; kept in sync with `hermes-base` in `VERSION` |
+| `HERMES_IMAGE` | `nousresearch/hermes-agent:v1.0.2` | Base image pin; kept in sync with `hermes-base` in `VERSION` |
 | `HERMES_WEBUI_VERSION` | `unknown` | Baked into the fetched WebUI's `_version.py` |
 | `MICRO_VERSION` | `2.0.15` | `micro` editor for interactive shells |
 | `LIGHTPANDA_VERSION` | `1.0.7` | Lightpanda release, SHA256-verified per arch |
 
 ```bash
 docker build \
-  --build-arg HERMES_IMAGE=nousresearch/hermes-agent:v0.23.6 \
-  --build-arg HERMES_WEBUI_VERSION=v0.17.0 \
+  --build-arg HERMES_IMAGE=nousresearch/hermes-agent:v1.0.2 \
+  --build-arg HERMES_WEBUI_VERSION=v0.18.0 \
   -t hermes-all-in-one .
 ```
 
@@ -874,15 +874,15 @@ Two version concepts: this package's semver, and the upstream tags baked into th
 ## The `VERSION` file
 
 ```text
-0.17.0
-hermes-base=v0.23.6
-webui-base=v0.52.763
-webui-sha=cfe30eef324572462f072053b7b9d5c4d6a0f3ef
+0.18.0
+hermes-base=v1.0.2
+webui-base=v0.52.796
+webui-sha=931f7013e1b973f096e02c8a8b14cfb25abdb0c7
 ```
 
 | Line | Field | Meaning |
 |---|---|---|
-| 1 | package semver | GHCR tag + git tag: `v0.17.0` |
+| 1 | package semver | GHCR tag + git tag: `v0.18.0` |
 | 2 | `hermes-base` | Pinned `nousresearch/hermes-agent` tag in the Dockerfile |
 | 3 | `webui-base` | WebUI release tag. Human label. The image fetches `webui-sha`, not the tag. |
 | 4 | `webui-sha` | Commit archive URL: `https://github.com/nesquena/hermes-webui/archive/<sha>.tar.gz` |
@@ -893,7 +893,7 @@ Minor is reserved for upstream agent/webui base advances. Everything else is a p
 
 | Change | Bump | Example |
 |---|---|---|
-| New Hermes Agent or WebUI release | **y**+1, **z**→0 | `0.16.2` → `0.17.0` on Hermes `v0.23.6` |
+| New Hermes Agent or WebUI release | **y**+1, **z**→0 | `0.17.0` → `0.18.0` on Hermes `v1.0.2` |
 | Container-only fix or feature | **z**+1 | `0.10.0` → `0.10.1` |
 | Breaking packaging change (volume layout, env contract) | **x**+1, manual | Rare. Vault left in 0.15.0, before that tag existed, so it stayed a minor. |
 
@@ -902,9 +902,9 @@ The rule is whether `hermes-base` or `webui-base` moved. A container-only change
 ## Maintainer scripts
 
 ```bash
-./scripts/bump-hermes.sh v0.23.6   # new Hermes base → y+1, z=0; writes hermes-base + Dockerfile ARG
+./scripts/bump-hermes.sh v1.0.2   # new Hermes base → y+1, z=0; writes hermes-base + Dockerfile ARG
 ./scripts/bump-patch.sh              # package z+1 only; preserves webui pins
-./scripts/set-version.sh 1.0.1 [v0.23.6]   # explicit set; pins the Dockerfile only if a hermes tag is given
+./scripts/set-version.sh 1.0.1 [v1.0.2]   # explicit set; pins the Dockerfile only if a hermes tag is given
 ./scripts/read-version.sh            # emit semver / pins as GITHUB_OUTPUT key=value pairs
 ./scripts/latest-hermes-tag.sh       # current hermes-agent release tag, validated against Docker Hub; exits non-zero rather than guess
 ./scripts/sync-upstreams.sh          # resolve webui-base to webui-sha; does not vendor
@@ -939,24 +939,24 @@ Tagging is **manual**. No workflow auto-tags on a `VERSION` change, and pushing 
 **Upstream bump** (manual, following the release skill):
 
 ```bash
-./scripts/bump-hermes.sh v0.23.6
+./scripts/bump-hermes.sh v1.0.2
 . scripts/version-lib.sh && read_version_file .
-pin_webui_base v0.52.763
+pin_webui_base v0.52.796
 ./scripts/sync-upstreams.sh
 ./scripts/smoke.sh
-git add VERSION Dockerfile && git commit -m "chore(release): 0.17.0 on hermes v0.23.6"
+git add VERSION Dockerfile && git commit -m "chore(release): 0.18.0 on hermes v1.0.2"
 # open a PR, land it once `vendor syntax` + `smoke` are green, then:
-git tag v0.17.0 && git push origin v0.17.0     # triggers release.yml
+git tag v0.18.0 && git push origin v0.18.0     # triggers release.yml
 ```
 
 **Layer patch** (same Hermes/WebUI bases — container-only fixes and features):
 
 ```bash
-./scripts/bump-patch.sh              # e.g. 0.17.0 → 0.17.1
+./scripts/bump-patch.sh              # e.g. 0.18.0 → 0.18.1
 ./scripts/smoke.sh
 git commit -am "fix: …"
 # land via PR, then:
-git tag v0.17.1 && git push origin v0.17.1
+git tag v0.18.1 && git push origin v0.18.1
 ```
 
 Only a matching `v*.*.*` git tag publishes an image.
@@ -971,7 +971,7 @@ Only a matching `v*.*.*` git tag publishes an image.
 
 Upstream checks and pin changes are manual. CI validates each PR; only a maintainer-approved tag publishes an image.
 
-Release notes should name both versions, e.g. **hermes-all-in-one v0.17.0** on **Hermes Agent v0.23.6**.
+Release notes should name both versions, e.g. **hermes-all-in-one v0.18.0** on **Hermes Agent v1.0.2**.
 
 **Upstream bytes.** The agent is the Docker base image. WebUI is fetched by `webui-sha` at build time. There is no `vendor/` tree. Hermes Vault is not installed.
 
