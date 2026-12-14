@@ -5,15 +5,15 @@ description: >-
   production rollout. Use after Hermes/WebUI upgrades, before deploying a newly
   built or published image, or when asked to run remote functional acceptance.
   Covers isolated Docker volumes, dedicated Bifrost credentials, Hindsight test-bank
-  isolation, real agent tools, restart persistence, and operator handoff.
+  isolation, real agent tools, restart persistence, and profile compatibility.
 ---
 
 # Hermes target-server smoke
 
-Run the existing `scripts/functional-smoke.py`; do not invent another test harness.
-This is an opt-in paid integration test, separate from CI's credential-free
-`scripts/smoke.sh`. A pass is evidence for the exact image tested, not permission to
-upgrade production. Publishing and deploying remain separately user-gated.
+Use `scripts/functional-smoke.py` for the paid integration test on the target
+host. CI's credential-free `scripts/smoke.sh` covers the image's startup and
+control plane. For an existing deployment with custom profiles, also follow the
+profile acceptance section before attesting that the runtime is ready.
 
 **Location:** `.agents/skills/hermes-target-server-smoke/` (repo-local).
 **Working directory:** repository root. Every `scripts/...` command below is relative
@@ -25,13 +25,18 @@ image storage is required.
 
 - Never mount the production volume into a candidate container or change production
   Hermes, its bot credentials, cron jobs, identity, history, or plugin files.
-- Use only a named volume labeled `hermes.smoke-test=true`; `--volume` selects it
+- The functional runner uses a named volume labeled `hermes.smoke-test=true`; `--volume` selects it
   independently of the container name. Container names must be `e2e-test` or begin
   `e2e-test-` with a lowercase alphanumeric suffix (hyphens allowed after its first
   character); keep the published port loopback-only. `stop` requires the container's
   same ownership label and removes its inspected ID, never an unrelated name collision.
   Running tests pin exec, restart and final cleanup to the ID returned at creation;
   replacing the container name must not redirect an older test onto the replacement.
+- For supplemental offline tests, use an owned disposable container, isolated
+  writable scratch data, and `--network none`. If tests need dependencies from the
+  retained smoke fixture, attach it read-only under the same per-volume ownership
+  and exclusive attachment checks. Keep a separate writable synthetic home.
+  Stage reviewed, allowlisted code and test inputs. Exclude live state and credentials.
 - Hindsight must use **`hermes-smoke-test-<unique-id>`**, never `personal`, `hermes`,
   `user-richard`, or another production bank. No bank template, additional recall
   banks, or mirrored writes. Do not copy production memories. The runner guards this
@@ -201,7 +206,43 @@ migration works. Never claim those unexercised paths. Do not leak credentials in
 or pasted error payloads. Investigate genuine failures instead of pinning incidental
 output/wording tests or retrying until one lucky pass.
 
-## 5. Interactive handoff and cleanup
+## 5. Audit and test production profiles
+
+1. Inventory served profiles, enabled plugin overrides, provider and platform
+   types, scheduled delivery routes, and runtime additions outside the data
+   volume. Use read-only inspection and report metadata only. Group plugin
+   copies by source hash because identical versions can contain different code.
+2. Run existing workflow tests that match the installation. Review scripts
+   before running them. Some tests send messages, start jobs, or change external
+   data. Use synthetic jobs, receipts, mail payloads, and scratch files for
+   offline tests. Use the exact candidate image and the PM-selected interpreter
+   for SDK-dependent tests. Stage test tools outside the image's sealed venv.
+3. Load copied overrides through the candidate's plugin loader with the fixture
+   configuration they need. Confirm expected registration or behavior. An
+   isolated `register()` call that returns without an error can leave a plugin
+   inert. When an override fails, compare its original purpose with the native
+   behavior on both the current image and the candidate. Rehearse the proposed
+   retirement or rebase and preserve originals for rollback.
+4. Retest affected workflows through their normal entry points. For Bot Chat
+   jobs, check source and recipient profile identity, the durable receipt, and
+   replay of a synthetic execution ID. Distinguish a parked or queued receipt
+   from a settled one. Record when a test uses a fake owner, model, or platform.
+   Keep real integration results separate and list the live paths still to verify.
+
+On Elrond, the v0.18.0 audit found that the copied `cron-bot-chat-runtime`
+plugin still expected a legacy subprocess path. Native Bot Chat delivery now
+routes to the destination profile's live owner and uses durable receipts.
+The minimal functional fixture passed while the copied override failed to load.
+Check that scheduled results from `homelab` and `shopping-expert` reach Sandy
+under the proposed configuration. Preserve the `bot-chat:sandy` routes and
+verify how pending deliveries are handled before retiring the override.
+
+Compare release changes with the deployment's active configuration and
+maintained profile instructions. Review references to retired command aliases,
+changed integration contracts, and local workarounds. Give the operator a
+targeted list of profile updates and the evidence for each one.
+
+## 6. Interactive handoff and cleanup
 
 When requested, leave a separate fresh instance running after a successful test:
 
@@ -273,9 +314,14 @@ Do not drop the guard or overwrite proof to force a newer image to start.
 
 Elrond now uses the reviewed
 [homelab_iac guarded upgrade procedure](https://github.com/tyrliang/homelab_iac/blob/master/metal/hermes/linux/README.md#upgrade-the-image-using-existing-daily-backups).
-It can reuse the existing daily recovery point without forcing a backup.
-Audit per-profile plugin overrides as well as image dependencies: old copied plugins
-can shadow the new bundled contract even when their version string is unchanged.
+It can reuse the existing daily recovery point. Check the most recent successful
+snapshot and the latest verified restore separately. Verify imports and a
+representative workflow with the interpreters the jobs and skills actually use.
+For example, Elrond uses both the agent environment and plain `python3`. A shared
+venv can persist on the data volume while its import bridge disappears with the
+old container. A periodic repair job alone does not establish startup availability.
+Once that audit and the isolated workflow retests pass, prepare the exact-digest
+attestation and run the guarded upgrade driver's read-only preflight.
 After deployment, verify configured messaging platforms in the root gateway state:
 each expected connection must belong to the current gateway PID/start identity.
 An isolated E2E PASS or a served-profile count does not prove production Discord
@@ -284,7 +330,10 @@ connectivity. Deployment still requires the user's separate approval.
 ## Delivery checklist
 
 - Exact target, candidate image ID/digest, fixture volume/plugin hash, isolated bank.
-- Full functional result and meaningful failed stages if any; CI packaging gate result.
+- CI and functional smoke results, profile workflow coverage, and any remaining
+  compatibility failures or live paths to verify.
+- Reviewed changes to profile overrides and dependencies, rollback instructions,
+  latest recovery point, and guarded preflight result when applicable.
 - Running/stopped container state, safe attach/rerun command, credential **paths only**.
 - Any infrastructure changes and explicit approval/rollout outcome.
 - Production untouched, or exactly which separately approved changes occurred.
