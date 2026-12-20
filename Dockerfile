@@ -4,7 +4,7 @@
 # Build:  docker build --build-arg HERMES_IMAGE=nousresearch/hermes-agent:latest .
 # Pin:    HERMES_IMAGE=nousresearch/hermes-agent:<tag>
 
-ARG HERMES_IMAGE=nousresearch/hermes-agent:v1.0.2
+ARG HERMES_IMAGE=nousresearch/hermes-agent:v1.0.8
 FROM ${HERMES_IMAGE}
 ENV HOME=/opt/data
 
@@ -116,7 +116,7 @@ RUN ARCH="$(dpkg --print-architecture)" \
 # web deps — on v0.23.0 it is a retired-API shim.)
 # uvicorn[standard] (not plain uvicorn) is required — it pulls in `websockets`,
 # which the dashboard's /api/pty and /api/ws WebSocket endpoints depend on.
-# Keep the dashboard stack aligned with Hermes v1.0.2's web extra instead of
+# Keep the dashboard stack aligned with Hermes v1.0.8's web extra instead of
 # downgrading its venv. Starlette includes the CVE-2026-48710 (BadHost) fix.
 # chown the venv to hermes so the non-root user can run lazy installs at runtime.
 # Hermes Vault is not installed. Credentials are plaintext env / /admin.
@@ -134,7 +134,7 @@ RUN UV="$(python3 -c 'from pm import ensure, uv_launcher; ensure("uv", explicit=
         "mcp==2.3.0" \
         "fastapi==0.133.1" \
         "uvicorn[standard]==0.54.0" \
-        "starlette==1.9.0" \
+        "starlette==1.10.0" \
     && chown -R hermes:hermes /opt/hermes/.venv /app/hermes-webui \
     && chmod +x /etc/cont-init.d/03-all-in-one-setup \
     && chmod +x /etc/cont-init.d/04-tailscale-env \

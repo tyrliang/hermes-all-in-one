@@ -83,7 +83,7 @@ old default image; always pass `--image`. A merge does not publish an image.
 ```bash
 python3 scripts/functional-smoke.py --help
 # Set this to the exact candidate being accepted.
-IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.18.0'
+IMAGE='ghcr.io/tyrliang/hermes-all-in-one:v0.19.0'
 HOST='richard@server-elrond'
 NAME='e2e-test'
 VOLUME='hermes-smoke-test-managed-data' # preserve the existing fixture and bank
@@ -179,8 +179,10 @@ Its readiness waits require JSON `status=ok` and `webui.healthy=true`, not HTTP 
 
 ## 4. Provisioning and failure rules
 
-The runner provisions `pnpm` with PM and synchronizes web/MCP/plugin dependencies as
-`hermes`, then uses `pm.environments.project_python` for direct plugin probes. Its
+The runner provisions `pnpm` with PM and synchronizes web/MCP dependencies plus the
+explicit resolved enabled-plugin member set as `hermes`, then uses
+`pm.environments.project_python` for direct plugin probes. Do not rely on implicit
+plugin discovery in the PM worker to provision SDKs such as `hindsight_client`. Its
 fixture-only dependency overlay retains this image's web packages. This may download
 runtime dependencies into the test volume; allow disk/network headroom.
 

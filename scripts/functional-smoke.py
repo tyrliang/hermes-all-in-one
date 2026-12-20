@@ -56,8 +56,11 @@ for p in [pathlib.Path('/opt/data'), *pathlib.Path('/opt/data').rglob('*')]:os.c
 
 INSTALL = r'''
 import pm
+from pm.plugin_inputs import Members
+from pm.workspace import enabled_plugin_dirs
 pm.ensure("pnpm", explicit=True)
-pm.sync_venv(extras=["web", "mcp"], explicit=True)
+# Provision the same explicit plugin set that the runtime loader will use.
+pm.sync_venv(extras=["web", "mcp"], plugins=Members(enabled_plugin_dirs()), explicit=True)
 '''
 
 MEMORY = r'''
@@ -124,7 +127,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["init", "test", "start", "stop"])
     parser.add_argument("--host", default="richard@server-elrond")
-    parser.add_argument("--image", default="ghcr.io/tyrliang/hermes-all-in-one:v0.18.0")
+    parser.add_argument("--image", default="ghcr.io/tyrliang/hermes-all-in-one:v0.19.0")
     parser.add_argument("--source-container", default="hermes-personal-richard-hermes-1")
     parser.add_argument("--name", default="e2e-test")
     parser.add_argument("--volume", default="hermes-smoke-test-managed-data", help="smoke-owned named volume; independent of the container name")
