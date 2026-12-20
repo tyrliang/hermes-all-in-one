@@ -56,8 +56,11 @@ for p in [pathlib.Path('/opt/data'), *pathlib.Path('/opt/data').rglob('*')]:os.c
 
 INSTALL = r'''
 import pm
+from pm.plugin_inputs import Members
+from pm.workspace import enabled_plugin_dirs
 pm.ensure("pnpm", explicit=True)
-pm.sync_venv(extras=["web", "mcp"], explicit=True)
+# Provision the same explicit plugin set that the runtime loader will use.
+pm.sync_venv(extras=["web", "mcp"], plugins=Members(enabled_plugin_dirs()), explicit=True)
 '''
 
 MEMORY = r'''
